@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-cream text-ink font-sans antialiased;
+  background-image:
+    radial-gradient(520px 420px at 8% 4%, rgba(36,68,59,.22), transparent 70%),
+    radial-gradient(480px 420px at 95% 30%, rgba(184,147,90,.28), transparent 70%),
+    radial-gradient(520px 480px at 30% 100%, rgba(36,68,59,.14), transparent 70%);
+  background-attachment: fixed;
+}
+@layer components {
+  .glass { @apply bg-white/55 backdrop-blur-xl border border-white/70 shadow-glass rounded-2xl; }
+  .btn { @apply inline-flex items-center justify-center rounded-xl bg-brand text-cream font-semibold px-4 py-2.5 shadow-md active:scale-[.98] transition disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center rounded-xl border border-brand/20 bg-white/50 text-brand font-semibold px-4 py-2.5 active:scale-[.98] transition; }
+  .input { @apply w-full rounded-xl border border-brand/15 bg-white/70 px-3 py-2.5 outline-none focus:border-brand; }
+  .chip { @apply shrink-0 rounded-full border border-brand/15 bg-white/60 px-4 py-2 text-sm backdrop-blur; }
+  .chip-on { @apply bg-brand text-cream border-brand; }
+}
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+}
+
+@keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(8px) } 40% { opacity: .8 } 100% { opacity: 0; transform: translateY(-18px) } }
+.float { animation: floaty 6s ease-in-out infinite; }
+.marquee { animation: marquee 28s linear infinite; }
+.fade-up { animation: fadeUp .8s ease both; }
+.reveal { animation: fadeUp .9s ease both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+.steam { animation: steam 3s ease-in-out infinite; }
+.grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .06; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: reduce) { .float, .marquee, .fade-up, .reveal, .steam { animation: none; } }
+html { scroll-behavior: smooth; }

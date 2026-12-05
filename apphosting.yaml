@@ -1,0 +1,10 @@
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+env:
+  - variable: FIREBASE_PROJECT_ID
+    value: themalabarbrew-0
+  - variable: MANAGER_PASSWORD
+    secret: MANAGER_PASSWORD
+  - variable: SESSION_SECRET
+    secret: SESSION_SECRET
