@@ -1,81 +1,141 @@
 # The Malabar Brew
 
-One Next.js app with **Firebase** (project `themalabarbrew-0`, Cloud Firestore). One domain, three experiences:
+The website and ordering system for The Malabar Brew, a small southern filter coffee café.
 
-| Route | What it is |
-|---|---|
-| `/` | Static one-page cafe website (about, favourites, Google reviews, contact) |
-| `/table01` to `/table04` | Customer QR menu and ordering, one session per table |
-| `/manager` | Password-protected manager dashboard (login is shown at the same URL) |
-| anything else | Custom 404 page |
+It does three jobs in one app:
 
-Every route is server-rendered, so opening a URL directly or refreshing always stays on that route.
+- a one-page website for the café (`/`)
+- a QR menu for each table, where guests order from their own phone (`/table01` to `/table04`)
+- a password-protected manager screen for orders, billing, payments and sales (`/manager`)
 
-## 1. Set up Firebase (once)
+We built it for one café, not as a platform for many. There is no sign-up, no subscriptions and no multi-restaurant setup. If you want to reuse it for another café, copy the project and change the details.
 
-1. Open the Firebase console, project **themalabarbrew-0**.
-2. **Build > Firestore Database > Create database**. Choose production mode and a nearby region (for India: `asia-south1`, Mumbai).
-3. **Project settings > Service accounts > Generate new private key**. Save the file as `service-account.json` in this folder. Never share it or put it on GitHub (it is already in `.gitignore`).
-4. Lock the database so browsers cannot read it directly (the app uses the server key): `npx firebase-tools deploy --only firestore:rules`
+## What it does
 
-## 2. Run on your computer
+**For guests**
+- Scan the QR on your table, type your name, and the menu opens. No app to install.
+- Add dishes to a cart and order as many times as you like during the visit. Everything lands on one bill.
+- Say or type a dish name ("two cappuccino") and the menu finds it. There is also a small chat helper.
+- See the status of each order (waiting, preparing, ready).
 
+**For the manager**
+- New orders show up on the dashboard within a few seconds. Mark them preparing, ready, served, or reject them.
+- One combined bill per table: pick a discount, add GST if needed, then print it (58mm, 80mm or A4) or save it as a PDF. Print as a customer copy or a restaurant copy, and reprint any time without creating a second invoice.
+- Record payment as cash or UPI. Or take the money without making a bill at all. Either way the table clears and the next guest starts with an empty cart.
+- Edit the menu: names, prices, veg or non-veg, available or sold out, and photos.
+- Sales reports for today, a week, a month or any dates you pick, with cash against UPI, top and least sold items, and a CSV export that opens in Excel.
+- Print the table QR codes straight from the panel.
+
+## How it's built
+
+- Next.js 15 (App Router) with TypeScript and Tailwind CSS
+- Firebase Cloud Firestore for the data, used only from the server (Firebase Admin SDK)
+- Hosting on Vercel or Firebase App Hosting
+- Optional: an Anthropic API key for a smarter menu chat. Without it, the helper just matches dish names.
+
+Every page is rendered by the server, so a refresh keeps you on the same address. Unknown addresses show a custom 404 page.
+
+## Getting it running
+
+You need Node.js 20 or newer and a Firebase project.
+
+**1. Set up Firebase**
+1. In the Firebase console, open your project and go to Build > Firestore Database > Create database. Pick production mode and a region close to you (Mumbai, `asia-south1`, for India).
+2. Go to Project settings > Service accounts > Generate new private key. Save the file as `service-account.json` in this folder. Keep it private. It is already in `.gitignore`.
+3. Lock the database so browsers can't read it directly (the app talks to it from the server): `npx firebase-tools deploy --only firestore:rules`
+
+**2. Run it on your computer**
 ```
 npm install
-cp .env.example .env.local     # set MANAGER_PASSWORD and SESSION_SECRET
+cp .env.example .env.local
 npm run dev
 ```
-Open http://localhost:3000, http://localhost:3000/table01 and http://localhost:3000/manager.
-The first visit automatically creates the 4 tables, settings and the demo menu in Firestore.
+Fill in `.env.local` (see the table below), then open:
+- http://localhost:3000
+- http://localhost:3000/table01
+- http://localhost:3000/manager
 
-## 3. Put it online
+The first visit creates the four tables, the settings and a demo menu in Firestore for you.
 
-**Option A: Firebase App Hosting** (same Firebase project; needs the Blaze pay-as-you-go plan, a small cafe stays inside the free usage)
-1. Push this folder to a GitHub repository.
-2. Firebase console > **App Hosting > Get started**, connect the repository and pick this folder.
-3. Add the secrets: `firebase apphosting:secrets:set MANAGER_PASSWORD` and `firebase apphosting:secrets:set SESSION_SECRET` (names already listed in `apphosting.yaml`).
-Credentials are automatic on Firebase, so you do not upload the service account key.
+## Environment variables
 
-**Option B: Vercel** (works with the free Spark plan)
-Import the repository and add environment variables: `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT` (paste the whole JSON key on one line), `MANAGER_PASSWORD`, `SESSION_SECRET`.
+| Name | What it is |
+|---|---|
+| `FIREBASE_PROJECT_ID` | Your Firebase project id |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to `service-account.json` (local use) |
+| `FIREBASE_SERVICE_ACCOUNT` | The whole JSON key on one line (use this on Vercel instead of the file) |
+| `MANAGER_PASSWORD` | What you type to log in at `/manager` |
+| `SESSION_SECRET` | A long random string (32+ characters). Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `GOOGLE_PLACE_ID`, `GOOGLE_PLACES_API_KEY` | Optional. Pulls your rating, reviews, address, hours, phone and map link from Google |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Your public address, used in QR codes |
+| `ANTHROPIC_API_KEY` | Optional. Smarter menu chat |
 
-You get a free web address first (for example `...web.app` or `...vercel.app`). After you buy a domain, connect it in the hosting dashboard, optionally set `NEXT_PUBLIC_SITE_URL`, then print the QR codes from `/manager/qr`. Printed QR codes contain the full address, so print them after the final domain is connected.
+Changing `SESSION_SECRET` logs the manager out and changes every table's QR code, so reprint after that.
 
-## Homepage details
-- **Address, opening hours, phone and map link** come from your Google listing automatically (see Google below). To override any of them, type it in `lib/site.ts`; whatever is typed there wins.
-- **Favourites and the menu strip:** edit `FAVOURITES` and `MARQUEE` in `lib/site.ts`. Favourite photos come from `public/dishes/<category>.jpg` (or `.png`, `.webp`).
-- **Gallery photos:** put a photo in `public/photos/` and add one line to `GALLERY` in `lib/site.ts`.
+## Putting it online
 
-## Google (rating, reviews, address, hours, phone, map)
-Set `GOOGLE_PLACE_ID` and `GOOGLE_PLACES_API_KEY` (Places API (New) enabled; key restricted to that API only, not to websites or IP addresses). The page refreshes this every hour. The server log prints one line starting with `[google]` that says exactly what happened, for example `OK: rating 4.9, 5 reviews (5 with text)` or Google's error message. Until it works, the homepage shows reviews pasted into `REVIEWS` in `lib/site.ts`, or a simple "see our reviews on Google" card.
-On Vercel, add these as Environment Variables and then **Redeploy**. Changes to variables only apply to new deployments.
+**Vercel (works on the free Firebase plan)**
+1. Push the project to GitHub and import it in Vercel.
+2. Add the environment variables above. Use `FIREBASE_SERVICE_ACCOUNT` for the key.
+3. Deploy. You get a free `yourproject.vercel.app` address.
+4. Environment variables only reach new deployments, so redeploy after you add or change one.
 
-## Stopping people from ordering for the wrong table, or from outside the cafe
-A QR code is only a link, so a typed link and a scanned link look the same. The app therefore puts a **secret code in each table's QR** (Manager > QR codes). Layers (Manager > Settings > Ordering protection):
-1. **Secret code per table.** The QR opens `/table01?k=...`. Typing `/table01` only shows the menu with a "scan the QR code" notice. Someone at Table 02 cannot guess Table 01's code, so they cannot order there. If a QR is photographed or leaked, press "Create new QR codes", then reprint. Changing `SESSION_SECRET` also changes all codes.
-2. **One phone per table, with a device key.** The phone that scans first starts the table session and receives its own secret key, which is stored on that phone. Only that phone can order (as many times as it likes) until you confirm payment; then the key stops working and the next customer's scan creates a new session with a new key. A friend's phone at the same table is refused unless you tap "Let another phone join" on the dashboard Tables screen (it lets one more phone in within 10 minutes), or you choose "Everyone at the table can order" in Settings. The same phone scanning again gets back in automatically.
-3. **One table per phone.** A phone with an open order at Table 02 cannot start a session at Table 01.
-4. **Location check.** Stand inside the cafe, open Settings on your phone, tap "Set cafe location". Guests must then allow location and be within the allowed distance (default 150 m).
-5. **Staff approval.** Until the location check is set up, every new order waits as "Needs approval" until you tap Accept.
-6. **Reject and cancel.** Reject any waiting order, cancel an order, or cancel a whole session from the bill page. Cancelled orders never count in sales.
-7. **Limits.** 25 orders per table, ₹5,000 per order, about 12 new sessions per hour from one network.
-Remaining gap: someone who photographs another table's QR (or a guest who shares their own table's full link with a friend) can still order, so keep an eye on the live orders screen.
+**Firebase App Hosting** also works. It needs the Blaze pay-as-you-go plan, and `apphosting.yaml` is already set up. Credentials are automatic there.
 
-## Real photos for menu items
-Each menu item shows, in this order: the photo you upload in **Manager > Menu** (tap the picture), then `public/dishes/<category>.jpg`, then the illustrated `<category>.svg`. For example, drop `pizza.jpg` or `special-tea.jpg` into `public/dishes/` and every item in that category uses it, and you can delete the matching `.svg`. Category names: special-tea, regular-tea, coffee, cold-coffee, milkshakes, mocktails, sandwiches, burgers, pizza, maggi, fries, snacks, desserts.
+When you buy a domain, add it in your host's dashboard, put the address in Manager > Settings > "Website address for QR codes", then print the QR codes.
 
-## Adding a table
-In Firestore, add a document in the `tables` collection with id `table05` and fields `label` (`Table 05`) and `sort` (5). `/table05` works immediately and gets its own QR on `/manager/qr`.
+## Printing the table QR codes
 
-## Daily use
-- Customers scan, enter their name, order as many times as they like (voice order and AI chat included).
-- Manager: **Live orders** (mark preparing, ready, served) and **Tables** (open a table to bill it).
-- Billing: Generate invoice (once) > Print (58mm, 80mm, A4; customer or restaurant copy; reprint any time) > Confirm Cash/UPI payment, which closes the session and frees the table. "Payment without bill" records money without an invoice.
-- Reports count confirmed payments only. Item analytics use the items copied into each payment, so nothing is counted twice.
+In the manager, open QR codes. Each table gets its own code. Print one table or all of them, or download the PNG for a print shop. Do this after you've opened the page from your live address, otherwise the codes point at localhost and won't work for guests.
 
-## Dish photos
-`public/dishes/*.svg` are illustrated placeholders per category. In **Manager > Menu**, tap an item's picture to upload a real photo. Photos are shrunk and stored in Firestore, so no paid Storage bucket is needed.
+## Keeping misuse out
 
-## Known limits
-Live updates use 4 to 5 second polling. Reports export CSV (opens in Excel) and PDF via the print dialog. Quick POS and audit logs are not built yet.
-"# themalabarbrew" 
+A QR code is just a link, so anyone can type `/table01` if they know it. These layers are here to make that useless:
+
+1. **A secret in every QR.** The printed code opens `/table01?k=...`. The plain `/table01` link only shows the menu. Someone at Table 02 can't guess Table 01's secret.
+2. **One phone per table.** The phone that scans first gets its own key and can keep ordering until you confirm payment. Then the key stops working and the next guest gets a new one. A friend's phone is turned away unless you tap "Let another phone join" on the Tables screen. Prefer a free-for-all? Switch to "Everyone at the table can order" in Settings.
+3. **One table per phone.** A phone with an open table can't start another.
+4. **Location check.** Stand inside the café with your phone, open Settings and tap "Set cafe location". Guests then need to be nearby (150 m by default) to start ordering.
+5. **Staff approval.** Until the location is set, new orders wait for you to accept them. You can also make this always on.
+6. **Reject and cancel.** Reject any order, or cancel a whole table. Cancelled orders never count as sales.
+7. **Limits.** Up to 25 orders per table, ₹5,000 per order, and around 12 new sessions an hour from one network.
+
+None of this can stop someone who photographs another table's QR. If that happens, press "Create new QR codes" in the manager and reprint. Keep an eye on the live orders screen.
+
+## Making it yours
+
+- **Phone, address, hours, map link:** `lib/site.ts`. Leave them empty to use what's on your Google listing.
+- **Homepage photos:** drop the image in `public/photos/` and add a line to `GALLERY` in `lib/site.ts`.
+- **Favourites and the scrolling menu strip:** `FAVOURITES` and `MARQUEE` in `lib/site.ts`.
+- **Dish photos:** save a photo as `public/dishes/<category>.jpg` (also `.jpeg`, `.png` or `.webp`), for example `pizza.jpg`. Categories are `special-tea`, `regular-tea`, `coffee`, `cold-coffee`, `milkshakes`, `mocktails`, `sandwiches`, `burgers`, `pizza`, `maggi`, `fries`, `snacks` and `desserts`. For one dish only, tap its picture in Manager > Menu and upload.
+- **Adding a table:** in Firestore, add a document to the `tables` collection with the id `table05` and fields `label` ("Table 05") and `sort` (5). `/table05` works straight away and gets a QR in the manager.
+- **Menu and prices:** the starting menu is demo data. Change everything in Manager > Menu.
+
+Use lowercase file names with no spaces. Vercel is case-sensitive.
+
+## Google reviews and address
+
+Turn on the Places API (New) in Google Cloud, create an API key and limit it to that API only (not to websites or IP addresses, since servers call it). Put the key and your Place ID in the environment variables. The page refreshes the data every hour. If something is off, the server log has one line starting with `[google]` saying exactly what Google replied.
+
+## Folder guide
+
+```
+app/(site)/        the homepage
+app/(menu)/[table] the guest menu
+app/manager/       login and the manager screens
+app/api/           server routes (orders, billing, reports, settings)
+components/        shared pieces (menu, QR cards, invoice)
+lib/               Firestore, protection rules, QR codes, site details
+public/            logo, photos, dish pictures
+```
+
+## What's not here yet
+
+- Quick POS for walk-in sales
+- Audit log of who changed what
+- Weekly and monthly sales charts (the reports page shows totals and daily breakdowns, and exports CSV)
+- Instant updates. Screens refresh every four to five seconds instead.
+
+## Status
+
+This was tested end to end against a stand-in for Firestore, not against a live Firebase project. Before real customers use it, run a full test with your own Firebase project: scan a code, order, bill, pay, and check the report.
